@@ -277,6 +277,7 @@ with st.sidebar:
     # API Status Check
     mistral_ok = bool(os.getenv("MISTRAL_API_KEY"))
     sarvam_ok = bool(os.getenv("SARVAM_API_KEY"))
+    supadata_ok = bool(os.getenv("SUPADATA_API_KEY"))
 
     st.markdown("<div style='height: 10px'></div>", unsafe_allow_html=True)
     if mistral_ok:
@@ -284,7 +285,22 @@ with st.sidebar:
     else:
         st.markdown('<span class="chip chip-indigo">○ Mistral Key Needed</span>', unsafe_allow_html=True)
 
+    st.markdown("<div style='height: 6px'></div>", unsafe_allow_html=True)
+    if supadata_ok:
+        st.markdown('<span class="chip chip-emerald">● YouTube Proxy Active</span>', unsafe_allow_html=True)
+    else:
+        st.markdown(
+            '<span class="chip chip-indigo">○ YouTube Proxy Off</span>',
+            unsafe_allow_html=True,
+        )
+        if input_mode == "YouTube Link":
+            st.caption(
+                "🔑 [Get free Supadata API key](https://dash.supadata.ai?plan=free) "
+                "→ add `SUPADATA_API_KEY` to Streamlit Secrets for cloud YouTube support."
+            )
+
     if language_option.lower() == "hinglish":
+        st.markdown("<div style='height: 6px'></div>", unsafe_allow_html=True)
         if sarvam_ok:
             st.markdown('<span class="chip chip-cyan">● Sarvam Connected</span>', unsafe_allow_html=True)
         else:

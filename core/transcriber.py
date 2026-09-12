@@ -10,6 +10,8 @@ import requests
 
 from utils.audio_processor import FFMPEG_EXE, get_audio_duration_seconds
 
+SUPADATA_API_BASE = "https://api.supadata.ai/v1"
+
 SARVAM_ENDPOINT = "https://api.sarvam.ai/speech-to-text-translate"
 SARVAM_CHUNK_LIMIT_SEC = 25
 
@@ -89,14 +91,70 @@ def fetch_innertube_captions(video_id: str) -> Optional[str]:
     return None
 
 
+def fetch_supadata_transcript(url_or_id: str) -> Optional[str]:
+    """
+    Fetch YouTube transcript via Supadata proxy API.
+    Routes around datacenter IP blocks (Streamlit Cloud, AWS, etc.).
+    Requires SUPADATA_API_KEY env var — free tier: 100 requests/month.
+    Sign up at: https://dash.supadata.ai?plan=free
+    """
+    api_key = (os.getenv("SUPADATA_API_KEY") or "").strip()
+    if not api_key:
+        return None
+
+    # Build the full YouTube URL if a bare video ID was passed
+    raw = url_or_id.strip()
+    if not raw.startswith("http"):
+        youtube_url = f"https://www.youtube.com/watch?v={raw}"
+    else:
+        youtube_url = raw
+
+    try:
+        resp = requests.get(
+            f"{SUPADATA_API_BASE}/transcript",
+            params={"url": youtube_url},
+            headers={"x-api-key": api_key},
+            timeout=20,
+        )
+        if not resp.ok:
+            print(f"Supadata API error {resp.status_code}: {resp.text[:200]}")
+            return None
+
+        data = resp.json()
+        content = data.get("content", [])
+        if not content:
+            return None
+
+        # content is a list of {text, offset, duration, lang} dicts
+        parts = []
+        for item in content:
+            if isinstance(item, dict):
+                parts.append(item.get("text", ""))
+            elif isinstance(item, str):
+                parts.append(item)
+        text = " ".join(filter(None, parts)).strip()
+        if text and len(text) > 50:
+            print(f"Supadata: retrieved {len(text)} chars for {youtube_url}")
+            return text
+    except Exception as e:
+        print(f"Supadata transcript fetch error: {e}")
+    return None
+
+
 def fetch_youtube_captions(url_or_id: str) -> Optional[str]:
     """
     Attempt instant multi-lingual caption extraction from YouTube.
-    Executes in under 1 second for any public video (English, Hindi, Hinglish, etc.).
+    Strategy 0 (Supadata proxy) → Strategy 1 (YouTubeTranscriptApi) → Strategy 2 (InnerTube scraper).
+    Supadata is the most reliable path on cloud datacenter IPs (Streamlit Cloud, etc.).
     """
     video_id = extract_video_id(url_or_id)
     if not video_id:
         return None
+
+    # Strategy 0: Supadata proxy API — bypasses datacenter IP blocks
+    supadata_text = fetch_supadata_transcript(url_or_id)
+    if supadata_text and len(supadata_text) > 50:
+        return supadata_text
 
     # Strategy 1: YouTube Transcript API with multi-lingual language codes
     try:
