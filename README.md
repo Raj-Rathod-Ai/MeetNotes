@@ -57,21 +57,14 @@ MISTRAL_MODEL=open-mistral-7b
 HF_HUB_DISABLE_SYMLINKS_WARNING=1
 ```
 
-### 3. Run Web App or API
+### 3. Run the Streamlit app
+
 ```bash
-# Run Streamlit UI
 streamlit run app.py
-
-# Or Run FastAPI REST Backend
-uvicorn api:app --reload --port 8000
 ```
-Open **`http://localhost:8501`** in your browser.
 
----
+Open [http://localhost:8501](http://localhost:8501) in your browser.
 
-## ☁️ Deployment on Render
+## Try the hosted demo
 
-This repository includes pre-configured [render.yaml](file:///c:/RAG/Video-Agent/render.yaml) blueprints:
-1. Connect your GitHub repository to **Render**.
-2. Set your environment variables (`MISTRAL_API_KEY`, `SARVAM_API_KEY`).
-3. Deploy! Automatic ephemeral audio purging keeps disk usage at **0 MB**.
+[Open MeetNotes](https://meetnotes.streamlit.app/) to explore the interface, generate meeting notes, and ask questions about a transcript.
